@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tool_error_classify import ClassifiedError, ErrorKind, classify
+from tool_error_classify import DEFAULT_HINTS, ClassifiedError, ErrorKind, classify
 
 
 # ---- fake error helpers --------------------------------------------------
@@ -17,6 +17,7 @@ def _err(name: str, status: int | None = None, headers: dict | None = None):
     if status is not None:
         err.status_code = status  # type: ignore[attr-defined]
     if headers is not None:
+
         class _Resp:
             pass
 
@@ -177,6 +178,44 @@ def test_custom_hint_used():
         hints={ErrorKind.USER_INPUT: "CUSTOM HINT"},
     )
     assert out.hint == "CUSTOM HINT"
+
+
+def test_partial_hint_override_falls_back_to_default():
+    # Only USER_INPUT is overridden; an AUTH error should still get a hint.
+    out = classify(
+        _err("UnauthorizedError"),
+        hints={ErrorKind.USER_INPUT: "CUSTOM HINT"},
+    )
+    assert out.kind == ErrorKind.AUTH
+    assert out.hint == DEFAULT_HINTS[ErrorKind.AUTH]
+
+
+# ---- precedence rules ----------------------------------------------------
+
+
+def test_custom_classifier_beats_status_code():
+    # custom_classifier runs first, even when a status code would also match.
+    def my_cls(exc):
+        return ErrorKind.INTERNAL
+
+    e = _err("HttpError", status=429)
+    out = classify(e, custom_classifier=my_cls)
+    assert out.kind == ErrorKind.INTERNAL
+
+
+def test_status_code_beats_name_keyword():
+    # A 404 status wins over a name that would otherwise classify differently.
+    e = _err("RateLimitError", status=404)
+    out = classify(e)
+    assert out.kind == ErrorKind.NOT_FOUND
+    assert out.status_code == 404
+
+
+def test_unmapped_status_code_falls_through_to_name():
+    # 418 is not in the status table, so the name keyword decides.
+    e = _err("RateLimitError", status=418)
+    out = classify(e)
+    assert out.kind == ErrorKind.RATE_LIMITED
 
 
 # ---- retry-after --------------------------------------------------------
