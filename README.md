@@ -52,7 +52,7 @@ In order:
 1. A user-supplied `custom_classifier(exc) -> ErrorKind | None` (return `None` to defer)
 2. `exc.status_code` or `exc.response.status_code` (covers httpx, anthropic, openai, requests, etc.)
 3. Native `TimeoutError` / `ConnectionError` / `OSError`
-4. The exception class name against a built-in keyword list (RateLimit, Throttling, Timeout, Unauthorized, Authentication, PermissionDenied, Forbidden, NotFound, DoesNotExist, Overloaded, ServiceUnavailable, APIConnection, InternalServer, ServiceQuotaExceeded, Validation, InvalidArgument, BadRequest)
+4. The exception class name against a built-in keyword list (RateLimit, ThrottlingException, Timeout, Unauthorized, Authentication, PermissionDenied, Forbidden, NotFound, DoesNotExist, Overloaded, ServiceUnavailable, APIConnectionError, InternalServer, ServiceQuotaExceeded, ModelStreamErrorException, BadRequest, Validation, InvalidArgument)
 5. Built-in Python `ValueError` / `TypeError` / `KeyError` / `IndexError` / `AssertionError` / `AttributeError` / `LookupError` → `USER_INPUT`
 6. Fallback: `UNKNOWN`
 

@@ -241,3 +241,17 @@ def test_retry_after_absent_is_none():
 def test_retry_after_non_numeric_is_none():
     e = _err("APIError", status=429, headers={"Retry-After": "tomorrow"})
     assert classify(e).retry_after_s is None
+
+
+# ---- status-code edge cases ---------------------------------------------
+
+
+def test_bool_status_code_is_not_treated_as_status():
+    # `bool` subclasses `int`; a truthy `status_code` attribute must not be
+    # mistaken for HTTP status 1 and must not leak into `status_code`.
+    e = _err("RateLimitError")
+    e.status_code = True  # type: ignore[attr-defined]
+    out = classify(e)
+    # Falls through to the name keyword instead of the status table.
+    assert out.kind == ErrorKind.RATE_LIMITED
+    assert out.status_code is None

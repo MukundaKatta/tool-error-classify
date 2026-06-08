@@ -245,6 +245,10 @@ def _extract_status(exc: BaseException) -> int | None:
         resp = getattr(exc, "response", None)
         if resp is not None:
             status = getattr(resp, "status_code", None)
+    # `bool` is a subclass of `int`; a truthy `status_code` (e.g. `True`)
+    # must not be mistaken for HTTP status 1.
+    if isinstance(status, bool):
+        return None
     if isinstance(status, int):
         return status
     return None
